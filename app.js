@@ -11,12 +11,11 @@ const form = document.getElementById("applyForm");
 const notice = document.getElementById("notice");
 
 function showNotice(msg) {
-  if (!notice) return;
   notice.textContent = msg;
   notice.hidden = false;
   notice.scrollIntoView({ behavior: "smooth", block: "center" });
 }
-function hideNotice() { if (notice) notice.hidden = true; }
+function hideNotice() { notice.hidden = true; }
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
@@ -26,16 +25,13 @@ function esc(s) {
 /* ---------- Font size ---------- */
 let fs = 16;
 function applyFs() { document.documentElement.style.setProperty("--fs", fs + "px"); }
-const fPlus = document.getElementById("fontPlus");
-const fMinus = document.getElementById("fontMinus");
-const fReset = document.getElementById("fontReset");
-if (fPlus) fPlus.addEventListener("click", () => { fs = Math.min(20, fs + 1); applyFs(); });
-if (fMinus) fMinus.addEventListener("click", () => { fs = Math.max(13, fs - 1); applyFs(); });
-if (fReset) fReset.addEventListener("click", () => { fs = 16; applyFs(); });
+document.getElementById("fontPlus").addEventListener("click", () => { fs = Math.min(20, fs + 1); applyFs(); });
+document.getElementById("fontMinus").addEventListener("click", () => { fs = Math.max(13, fs - 1); applyFs(); });
+document.getElementById("fontReset").addEventListener("click", () => { fs = 16; applyFs(); });
 
 /* ---------- Page switching ---------- */
 const PAGES = ["home", "apply", "status", "admin", "login"];
-const ADMIN_HASH = "up-admin";
+const ADMIN_HASH = "up-admin"; 
 let currentPage = "home";
 
 function hashForPage(page) {
@@ -51,14 +47,13 @@ function gotoPage(page) {
   if (!PAGES.includes(page)) page = "home";
   currentPage = page;
   PAGES.forEach((p) => {
-    const el = document.getElementById("page-" + p);
-    if (el) el.hidden = p !== page;
+    document.getElementById("page-" + p).hidden = p !== page;
   });
   document.querySelectorAll("[data-nav]").forEach((a) => {
     a.classList.toggle("active", a.dataset.nav === page);
   });
   hideNotice();
-  if (page === "admin" && typeof renderAdmin === "function") renderAdmin();
+  if (page === "admin") renderAdmin();
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (location.hash !== hashForPage(page)) {
     history.replaceState(null, "", hashForPage(page));
@@ -76,7 +71,6 @@ window.addEventListener("hashchange", () => {
   const page = pageForHash(location.hash);
   if (page !== currentPage) gotoPage(page);
 });
-
 (function footerAdminTap() {
   const note = document.getElementById("demoNote");
   if (!note) return;
@@ -121,7 +115,7 @@ function epicChoice() {
 }
 function syncEpic() {
   const choice = epicChoice();
-  if (epicFields) epicFields.style.display = choice && choice !== "none" ? "" : "none";
+  epicFields.style.display = choice && choice !== "none" ? "" : "none";
   const label = document.getElementById("epicLabel");
   if (label && label.firstChild) {
     label.firstChild.textContent =
@@ -201,40 +195,28 @@ function showStep(step) {
     el.classList.toggle("current", n === currentStep);
     el.classList.toggle("done", n < currentStep);
   });
-  const fill = document.getElementById("progressFill");
-  if (fill) fill.style.width = (currentStep / TOTAL_STEPS) * 100 + "%";
-  
-  const prevBtn = document.getElementById("prevBtn");
-  const nextBtn = document.getElementById("nextBtn");
-  const submitBtn = document.getElementById("submitBtn");
-  if (prevBtn) prevBtn.hidden = currentStep === 1;
-  if (nextBtn) nextBtn.hidden = currentStep === TOTAL_STEPS;
-  if (submitBtn) submitBtn.hidden = currentStep !== TOTAL_STEPS;
-  
+  document.getElementById("progressFill").style.width =
+    (currentStep / TOTAL_STEPS) * 100 + "%";
+  document.getElementById("prevBtn").hidden = currentStep === 1;
+  document.getElementById("nextBtn").hidden = currentStep === TOTAL_STEPS;
+  document.getElementById("submitBtn").hidden = currentStep !== TOTAL_STEPS;
   if (currentStep === TOTAL_STEPS) renderReview();
   hideNotice();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-const nextBtnEl = document.getElementById("nextBtn");
-if (nextBtnEl) {
-  nextBtnEl.addEventListener("click", () => {
-    if (currentStep < TOTAL_STEPS && !validateStep(currentStep)) {
-      showNotice("कुछ जानकारी अधूरी है — लाल रंग में दिख रहे खानों को भरें।");
-      return;
-    }
-    saveDraft(true);
-    showStep(currentStep + 1);
-  });
-}
-
-const prevBtnEl = document.getElementById("prevBtn");
-if (prevBtnEl) {
-  prevBtnEl.addEventListener("click", () => {
-    saveDraft(true);
-    showStep(currentStep - 1);
-  });
-}
+document.getElementById("nextBtn").addEventListener("click", () => {
+  if (currentStep < TOTAL_STEPS && !validateStep(currentStep)) {
+    showNotice("कुछ जानकारी अधूरी है — लाल रंग में दिख रहे खानों को भरें।");
+    return;
+  }
+  saveDraft(true);
+  showStep(currentStep + 1);
+});
+document.getElementById("prevBtn").addEventListener("click", () => {
+  saveDraft(true);
+  showStep(currentStep - 1);
+});
 
 /* ---------- Draft auto-save / resume ---------- */
 function collect() {
@@ -243,6 +225,19 @@ function collect() {
   data.decl = Array.from(form.querySelectorAll('input[name="decl"]')).map((c) => c.checked);
   data._step = currentStep;
   return data;
+}
+function restore(data) {
+  Object.keys(data).forEach((k) => {
+    if (k === "decl" || k === "_step") return;
+    const f = form.elements[k];
+    if (!f) return;
+    if (f instanceof RadioNodeList) f.value = data[k];
+    else f.value = data[k];
+  });
+  if (Array.isArray(data.decl)) {
+    form.querySelectorAll('input[name="decl"]').forEach((c, i) => { c.checked = !!data.decl[i]; });
+  }
+  syncEpic();
 }
 function saveDraft(silent) {
   try {
@@ -254,27 +249,19 @@ function saveDraft(silent) {
     return false;
   }
 }
-const draftBtnEl = document.getElementById("draftBtn");
-if (draftBtnEl) draftBtnEl.addEventListener("click", () => saveDraft(false));
+document.getElementById("draftBtn").addEventListener("click", () => saveDraft(false));
+form.addEventListener("input", () => saveDraft(true));
+form.addEventListener("change", () => saveDraft(true));
 
-if (form) {
-  form.addEventListener("input", () => saveDraft(true));
-  form.addEventListener("change", () => saveDraft(true));
-}
-
-const resetBtnEl = document.getElementById("resetBtn");
-if (resetBtnEl) {
-  resetBtnEl.addEventListener("click", () => {
-    form.reset();
-    localStorage.removeItem(DRAFT_KEY);
-    document.querySelectorAll(".err").forEach((e) => { e.textContent = ""; });
-    document.querySelectorAll(".invalid").forEach((e) => e.classList.remove("invalid"));
-    const draftHint = document.getElementById("draftHint");
-    if (draftHint) draftHint.hidden = true;
-    syncEpic();
-    showStep(1);
-  });
-}
+document.getElementById("resetBtn").addEventListener("click", () => {
+  form.reset();
+  localStorage.removeItem(DRAFT_KEY);
+  document.querySelectorAll(".err").forEach((e) => { e.textContent = ""; });
+  document.querySelectorAll(".invalid").forEach((e) => e.classList.remove("invalid"));
+  document.getElementById("draftHint").hidden = true;
+  syncEpic();
+  showStep(1);
+});
 
 /* ---------- Review ---------- */
 const EPIC_LABELS = { epic: "EPIC नंबर उपलब्ध है", form6: "फॉर्म-6 पंजीकरण संख्या", none: "अन्य पहचान पत्र" };
@@ -295,21 +282,18 @@ function summaryRows(d) {
     ["ग्राम पंचायत / वार्ड", d.village],
     ["पिन कोड", d.pincode || "—"],
     ["वैवाहिक स्थिति", d.marital],
-    ["श्रेणी", d.category],
+    ["वर्ग", d.category],
     ["प्रस्तावित व्यवसाय", d.business]
   );
   return rows;
 }
 function renderReview() {
   const d = collect();
-  const reviewBox = document.getElementById("reviewBox");
-  if (reviewBox) {
-    reviewBox.innerHTML =
-      "<table class=\"review-table\">" +
-      summaryRows(d).map(([k, v]) =>
-        "<tr><th>" + esc(k) + "</th><td>" + esc(v || "—") + "</td></tr>").join("") +
-      "</table>";
-  }
+  document.getElementById("reviewBox").innerHTML =
+    "<table class=\"review-table\">" +
+    summaryRows(d).map(([k, v]) =>
+      "<tr><th>" + esc(k) + "</th><td>" + esc(v || "—") + "</td></tr>").join("") +
+    "</table>";
 }
 
 /* ---------- Applications storage ---------- */
@@ -318,7 +302,7 @@ function loadApps() {
   catch (e) { return []; }
 }
 function saveApps(apps) {
-  try { localStorage.setItem(APPS_KEY, JSON.stringify(apps)); } catch (e) { }
+  try { localStorage.setItem(APPS_KEY, JSON.stringify(apps)); } catch (e) {}
 }
 function makeRef() {
   const part = Date.now().toString(36).toUpperCase();
@@ -351,80 +335,60 @@ function receiptHTML(app) {
 
 let lastApplication = null;
 
-if (form) {
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const { ok, firstBad } = validateAll();
-    if (!ok) {
-      showStep(firstBad || 1);
-      showNotice("कुछ जानकारी अधूरी है — लाल रंग में दिख रहे खानों को भरें।");
-      return;
-    }
-    const data = collect();
-    delete data._step;
-    const app = {
-      ref: makeRef(),
-      submittedAt: new Date().toISOString(),
-      status: "जमा किया गया",
-      data,
-    };
-    const apps = loadApps();
-    apps.push(app);
-    saveApps(apps);
-    lastApplication = app;
-    localStorage.removeItem(DRAFT_KEY);
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const { ok, firstBad } = validateAll();
+  if (!ok) {
+    showStep(firstBad || 1);
+    showNotice("कुछ जानकारी अधूरी है — लाल रंग में दिख रहे खानों को भरें।");
+    return;
+  }
+  const data = collect();
+  delete data._step;
+  const app = {
+    ref: makeRef(),
+    submittedAt: new Date().toISOString(),
+    status: "जमा किया गया",
+    data,
+  };
+  const apps = loadApps();
+  apps.push(app);
+  saveApps(apps);
+  lastApplication = app;
+  localStorage.removeItem(DRAFT_KEY);
 
-    const successText = document.getElementById("successText");
-    const successRef = document.getElementById("successRef");
-    const receiptBox = document.getElementById("receiptBox");
-    if (successText) successText.textContent = "धन्यवाद, " + data.fullName + "। आपका आवेदन सफलतापूर्वक जमा हो गया है।";
-    if (successRef) successRef.textContent = "पंजीकरण संख्या: " + app.ref;
-    if (receiptBox) receiptBox.innerHTML = receiptHTML(app);
-    
-    form.hidden = true;
-    const progressWrap = document.querySelector(".progress-wrap");
-    if (progressWrap) progressWrap.hidden = true;
-    hideNotice();
-    const success = document.getElementById("success");
-    if (success) {
-      success.hidden = false;
-      success.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  });
-}
+  document.getElementById("successText").textContent =
+    "धन्यवाद, " + data.fullName + "। आपका आवेदन सफलतापूर्वक जमा हो गया है।";
+  document.getElementById("successRef").textContent = "पंजीकरण संख्या: " + app.ref;
+  document.getElementById("receiptBox").innerHTML = receiptHTML(app);
+  form.hidden = true;
+  document.querySelector(".progress-wrap").hidden = true;
+  hideNotice();
+  const success = document.getElementById("success");
+  success.hidden = false;
+  success.scrollIntoView({ behavior: "smooth", block: "center" });
+});
 
-const againBtn = document.getElementById("againBtn");
-if (againBtn) {
-  againBtn.addEventListener("click", () => {
-    const success = document.getElementById("success");
-    if (success) success.hidden = true;
-    if (form) {
-      form.reset();
-      form.hidden = false;
-    }
-    const progressWrap = document.querySelector(".progress-wrap");
-    if (progressWrap) progressWrap.hidden = false;
-    const draftHint = document.getElementById("draftHint");
-    if (draftHint) draftHint.hidden = true;
-    syncEpic();
-    showStep(1);
-  });
-}
+document.getElementById("againBtn").addEventListener("click", () => {
+  document.getElementById("success").hidden = true;
+  form.reset();
+  form.hidden = false;
+  document.querySelector(".progress-wrap").hidden = false;
+  document.getElementById("draftHint").hidden = true;
+  syncEpic();
+  showStep(1);
+});
 
-const statusGoBtn = document.getElementById("statusGoBtn");
-if (statusGoBtn) {
-  statusGoBtn.addEventListener("click", () => {
-    gotoPage("status");
-    if (lastApplication) {
-      const sf = document.getElementById("statusForm");
-      if (sf) {
-        sf.elements.refNo.value = lastApplication.ref;
-        sf.elements.statusMobile.value = lastApplication.data.mobile || "";
-      }
-    }
-  });
-}
+document.getElementById("statusGoBtn").addEventListener("click", () => {
+  gotoPage("status");
+  if (lastApplication) {
+    const sf = document.getElementById("statusForm");
+    sf.elements.refNo.value = lastApplication.ref;
+    sf.elements.statusMobile.value = lastApplication.data.mobile || "";
+  }
+});
 
+/* ---------- Print / download summary ---------- */
 function summaryText(app) {
   const lines = [
     "महिला स्वावलंबन योजना — उत्तर प्रदेश सरकार",
@@ -440,103 +404,15 @@ function summaryText(app) {
   lines.push("", "यह उत्तर प्रदेश सरकार की महिला स्वावलंबन योजना का आधिकारिक डिजिटल सारांश है।");
   return lines.join("\n");
 }
-
-const printBtn = document.getElementById("printBtn");
-if (printBtn) {
-  printBtn.addEventListener("click", () => {
-    if (!lastApplication) return;
-    printReceipt(lastApplication);
-  });
-}
-
+document.getElementById("printBtn").addEventListener("click", () => {
+  if (!lastApplication) return;
+  printReceipt(lastApplication);
+});
 function printReceipt(app) {
   const pa = document.getElementById("printArea");
-  if (!pa) return;
   pa.innerHTML = receiptHTML(app) +
     "<table class=\"review-table\">" +
     summaryRows(app.data).map(([k, v]) =>
       "<tr><th>" + esc(k) + "</th><td>" + esc(v || "—") + "</td></tr>").join("") +
     "</table>";
   pa.hidden = false;
-  window.print();
-  pa.hidden = true;
-}
-
-const downloadBtn = document.getElementById("downloadBtn");
-if (downloadBtn) {
-  downloadBtn.addEventListener("click", () => {
-    if (lastApplication) downloadReceipt(lastApplication);
-  });
-}
-
-function downloadReceipt(app) {
-  const blob = new Blob([summaryText(app)], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "UP-MSY-Receipt-" + app.ref + ".txt";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-/* ---------- Status page ---------- */
-const statusForm = document.getElementById("statusForm");
-if (statusForm) {
-  statusForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const ref = String(statusForm.elements.refNo.value || "").trim().toUpperCase();
-    const mobile = String(statusForm.elements.statusMobile.value || "").trim();
-    let ok = true;
-    if (!setErrIn(statusForm, "refNo", ref ? "" : "पंजीकरण संख्या दर्ज करें।")) ok = false;
-    if (!setErrIn(statusForm, "statusMobile",
-      /^[6-9]\d{9}$/.test(mobile) ? "" : "10 अंकों का सही मोबाइल नंबर दर्ज करें।")) ok = false;
-    const box = document.getElementById("statusResult");
-    if (!box) return;
-    if (!ok) { box.hidden = true; return; }
-
-    const app = loadApps().find((a) =>
-      a.ref.toUpperCase() === ref && String(a.data.mobile || "") === mobile);
-    box.hidden = false;
-    if (!app) {
-      box.innerHTML =
-        "<div class=\"status-card not-found\"><h3>❌ आवेदन नहीं मिला</h3>" +
-        "<p>इस पंजीकरण संख्या और मोबाइल नंबर से कोई आवेदन इस ब्राउज़र में नहीं मिला। " +
-        "कृपया पंजीकरण संख्या जाँचकर दोबारा प्रयास करें।</p></div>";
-      return;
-    }
-    const submitted = fmtDate(app.submittedAt);
-    const st = normStatus(app.status);
-    const stage = STATUSES.indexOf(st);
-    box.innerHTML =
-      "<div class=\"status-card\">" +
-      "<h3>आवेदन स्थिति — " + esc(app.ref) + "</h3>" +
-      "<ol class=\"timeline\">" +
-      "<li class=\"" + (stage >= 0 ? "done" : "") + "\"><strong>आवेदन जमा किया गया</strong><br><span>" + esc(submitted) + "</span></li>" +
-      "<li class=\"" + (stage === 1 ? "current" : stage > 1 ? "done" : "") + "\"><strong>जाँच प्रक्रिया में</strong><br><span>दस्तावेजों व विवरण का सत्यापन जारी है।</span></li>" +
-      "<li class=\"" + (stage === 2 ? "current" : "") + "\"><strong>निर्णय</strong><br><span>वर्तमान स्थिति: " + esc(st) + "</span></li>" +
-      "</ol>" +
-      "<table class=\"review-table\">" +
-      summaryRows(app.data).map(([k, v]) =>
-        "<tr><th>" + esc(k) + "</th><td>" + esc(v || "—") + "</td></tr>").join("") +
-      "</table>" + receiptHTML(app) + "</div>";
-    box.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-}
-
-/* ---------- Admin Panel ---------- */
-let adminSelectedRef = "";
-function renderAdmin() {
-  const list = document.getElementById("adminList");
-  const detail = document.getElementById("adminDetail");
-  if (!list) return;
-  const apps = loadApps().slice().reverse();
-  if (!apps.length) {
-    list.innerHTML = "<p class=\"hint\">इस ब्राउज़र में अभी कोई आवेदन सेव नहीं है।</p>";
-    if (detail) detail.hidden = true;
-    return;
-  }
-  list.innerHTML = "<table class=\"admin-table\"><thead><tr><th>पंजीकरण संख्या</th><th>नाम</th><th>मोबाइल</th><th>तिथि</th><th>स्थिति</th><th>कार्रवाई</th></tr></thead><tbody>" +
-    apps.map((a) => "<tr><td><strong>" + esc(a.ref) + "</strong></td><td>" + esc(a.data.fullName || "—") +
-      "</td><td>" + esc(a.data.mobile || "—") + "</td><td>" + esc(fmtDate(a.submittedAt)) +
-      "</td><td><span class=\"status-pill\">

@@ -60,39 +60,5 @@ input.invalid,select.invalid{border-color:var(--err)}
 .btn.primary{background:var(--orange);color:#fff}
 .btn.primary:hover{background:#cf6206}
 .btn.secondary{background:var(--blue2);color:#fff}
-.btn.secondary:hover{background:var(--blue)}
-.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue2)}
-
-.success{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:24px;text-align:center}
-.success h2{color:var(--ok);margin-top:0}
-
-.footer{background:var(--blue);color:#dbe4f5;padding:18px 0;font-size:.88rem;text-align:center}
-.footer p{margin:0}
-
-@media (max-width:640px){
-  .banner-inner{gap:8px;padding-top:12px;padding-bottom:12px}
-  .banner-side{width:64px}
-  .portrait{width:58px;height:68px;border-width:2px}
-  .banner-side-text{font-size:.62rem;margin-top:5px}
-  .banner-side-text span{display:none}
-  .banner-center h1{font-size:1.15rem}
-  .subtitle{font-size:.8rem}
-  .nav-inner a{padding:10px 10px;font-size:.88rem}
-  .actions{flex-direction:column}
-  .actions .btn{width:100%}
-  .card{padding:16px}
-}
-
-/* ---- Pages / home ---- */
-.topbar-right{display:flex;align-items:center;gap:10px}
-.session-info{font-weight:600}
-.hero h2{border-bottom:none}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-.grid2 .card{margin-bottom:0}
-.info-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
-.actions.left{justify-content:flex-start;margin-top:16px}
-.actions.center{justify-content:center;margin-top:16px}
-.card.narrow{max-width:560px;margin:0 auto 18px}
-
-/* ---- Progress ---- */
-.progress-
+.btn.secondary:hover{background:#0b2a5b}
+.btn.ghost{

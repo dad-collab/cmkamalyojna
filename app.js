@@ -288,4 +288,147 @@ function summaryRows(d) {
   );
   return rows;
 }
-function
+function renderReview() {
+  const d = collect();
+  document.getElementById("reviewBox").innerHTML =
+    "<table class=\"review-table\">" +
+    summaryRows(d).map(([k, v]) =>
+      "<tr><th>" + esc(k) + "</th><td>" + esc(v || "—") + "</td></tr>").join("") +
+    "</table>";
+}
+
+/* ---------- Applications storage ---------- */
+function loadApps() {
+  try { return JSON.parse(localStorage.getItem(APPS_KEY) || "[]"); }
+  catch (e) { return []; }
+}
+function saveApps(apps) {
+  try { localStorage.setItem(APPS_KEY, JSON.stringify(apps)); } catch (e) { }
+}
+function makeRef() {
+  const part = Date.now().toString(36).toUpperCase();
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return "UP-MSY-" + part + rand;
+}
+
+const STATUSES = ["जमा किया गया", "जाँच प्रक्रिया में", "निर्णय"];
+function normStatus(s) { return STATUSES.includes(s) ? s : "जमा किया गया"; }
+function fmtDate(iso) { return new Date(iso).toLocaleString("hi-IN"); }
+function receiptHTML(app) {
+  const d = app.data || {};
+  const rows = [
+    ["पंजीकरण संख्या / Reference No", app.ref],
+    ["आवेदन तिथि व समय / Date & Time", fmtDate(app.submittedAt)],
+    ["आवेदक का नाम / Applicant Name", d.fullName || "—"],
+    ["मोबाइल नंबर / Mobile No", d.mobile || "—"],
+    ["प्रस्तावित व्यवसाय / Business", d.business || "—"],
+    ["जनपद / District", d.district || "—"],
+    ["आवेदन स्थिति / Status", normStatus(app.status)],
+  ];
+  return "<div class=\"receipt\">" +
+    "<h3>महिला स्वावलंबन योजना — उत्तर प्रदेश सरकार</h3>" +
+    "<p class=\"receipt-sub\">ऑनलाइन आवेदन पावती रसीद</p>" +
+    "<p class=\"receipt-label\">उत्तर प्रदेश शासन — अधिकृत पोर्टल</p>" +
+    "<table>" + rows.map(([k, v]) =>
+      "<tr><th>" + esc(k) + "</th><td>" + esc(v) + "</td></tr>").join("") + "</table>" +
+    "<p class=\"hint\">यह पावती रसीद कंप्यूटर जनित है। भविष्य के संदर्भ के लिए पंजीकरण संख्या सुरक्षित रखें।</p></div>";
+}
+
+let lastApplication = null;
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const { ok, firstBad } = validateAll();
+  if (!ok) {
+    showStep(firstBad || 1);
+    showNotice("कुछ जानकारी अधूरी है — लाल रंग में दिख रहे खानों को भरें।");
+    return;
+  }
+  const data = collect();
+  delete data._step;
+  const app = {
+    ref: makeRef(),
+    submittedAt: new Date().toISOString(),
+    status: "जमा किया गया",
+    data,
+  };
+  const apps = loadApps();
+  apps.push(app);
+  saveApps(apps);
+  lastApplication = app;
+  localStorage.removeItem(DRAFT_KEY);
+
+  document.getElementById("successText").textContent =
+    "धन्यवाद, " + data.fullName + "। आपका आवेदन सफलताપૂર્વક जमा हो गया है।";
+  document.getElementById("successRef").textContent = "पंजीकरण संख्या: " + app.ref;
+  document.getElementById("receiptBox").innerHTML = receiptHTML(app);
+  form.hidden = true;
+  document.querySelector(".progress-wrap").hidden = true;
+  hideNotice();
+  const success = document.getElementById("success");
+  success.hidden = false;
+  success.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+document.getElementById("againBtn").addEventListener("click", () => {
+  document.getElementById("success").hidden = true;
+  form.reset();
+  form.hidden = false;
+  document.querySelector(".progress-wrap").hidden = false;
+  document.getElementById("draftHint").hidden = true;
+  syncEpic();
+  showStep(1);
+});
+
+document.getElementById("statusGoBtn").addEventListener("click", () => {
+  gotoPage("status");
+  if (lastApplication) {
+    const sf = document.getElementById("statusForm");
+    sf.elements.refNo.value = lastApplication.ref;
+    sf.elements.statusMobile.value = lastApplication.data.mobile || "";
+  }
+});
+
+/* ---------- Print / download summary ---------- */
+function summaryText(app) {
+  const lines = [
+    "महिला स्वावलंबन योजना — उत्तर प्रदेश सरकार",
+    "ऑनलाइन आवेदन पावती रसीद",
+    "उत्तर प्रदेश शासन — अधिकृत पोर्टल",
+    "",
+    "पंजीकरण संख्या: " + app.ref,
+    "जमा तिथि: " + new Date(app.submittedAt).toLocaleString("hi-IN"),
+    "स्थिति: " + normStatus(app.status),
+    "",
+  ];
+  summaryRows(app.data).forEach(([k, v]) => lines.push(k + ": " + (v || "—")));
+  lines.push("", "यह उत्तर प्रदेश सरकार की महिला स्वावलंबन योजना का आधिकारिक डिजिटल सारांश है।");
+  return lines.join("\n");
+}
+document.getElementById("printBtn").addEventListener("click", () => {
+  if (!lastApplication) return;
+  printReceipt(lastApplication);
+});
+function printReceipt(app) {
+  const pa = document.getElementById("printArea");
+  pa.innerHTML = receiptHTML(app) +
+    "<table class=\"review-table\">" +
+    summaryRows(app.data).map(([k, v]) =>
+      "<tr><th>" + esc(k) + "</th><td>" + esc(v || "—") + "</td></tr>").join("") +
+    "</table>";
+  pa.hidden = false;
+  window.print();
+  pa.hidden = true;
+}
+function downloadReceipt(app) {
+  const blob = new Blob([summaryText(app)], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "UP-MSY-Receipt-" + app.ref + ".txt";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.getElementById("downloadBtn").addEventListener("click", () => {
+  if (lastApplication)

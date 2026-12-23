@@ -67,7 +67,7 @@ body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;ba
 
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 18px}
 label{display:block;font-weight:600;font-size:.92rem}
-input[type=text],input[type=tel],input[type=email],input[type=date],select{
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=password],select{
   width:100%;margin-top:6px;padding:10px 12px;border:1px solid #b9c0cc;border-radius:6px;
   font-size:1rem;font-family:inherit;background:#fff;color:var(--text)
 }
@@ -91,6 +91,10 @@ input.invalid,select.invalid{border-color:var(--err)}
 .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
 .btn.ghost:hover{background:var(--cream)}
 .btn-sm{padding:6px 12px;font-size:.85rem}
+.btn.ok-btn{background:var(--ok);color:#fff}
+.btn.ok-btn:hover{background:#155d24}
+.btn.err-btn{background:var(--err);color:#fff}
+.btn.err-btn:hover{background:#962d22}
 
 .progress-wrap{padding:16px 20px}
 .progress-labels{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:.88rem;font-weight:600;color:var(--muted)}
@@ -125,12 +129,20 @@ input.invalid,select.invalid{border-color:var(--err)}
 .hl-num{color:var(--orange);font-weight:700;font-size:1.05rem}
 
 .narrow{max-width:480px;margin:0 auto}
+.login-tabs{display:flex;gap:8px;margin-bottom:14px}
 .otp-show{background:#e8f4fd;border:1px solid #90caf9;color:#0b2a5b;padding:10px 12px;border-radius:6px;font-weight:600;margin:8px 0}
 .local-only-note{background:#e8f4fd;padding:8px 12px;border-radius:6px;font-size:.88rem;color:var(--blue)}
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0}
+.stat-box{background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center}
+.stat-box strong{display:block;font-size:1.35rem;color:var(--blue)}
+.stat-box span{font-size:.82rem;color:var(--muted);font-weight:600}
 .admin-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.9rem}
 .admin-table th,.admin-table td{border:1px solid var(--border);padding:8px 10px;text-align:left}
 .admin-table th{background:var(--blue);color:#fff}
 .status-pill{background:var(--cream);border:1px solid var(--orange);color:var(--blue);padding:2px 8px;border-radius:999px;font-size:.8rem;font-weight:600}
+.status-pill.ok{background:#edf7ed;border-color:var(--ok);color:var(--ok)}
+.status-pill.err{background:#fdecea;border-color:var(--err);color:var(--err)}
+.status-pill.paid{background:#e8f4fd;border-color:var(--blue2);color:var(--blue)}
 .admin-detail{margin-top:20px;padding-top:16px;border-top:2px solid var(--border)}
 
 .footer{background:var(--blue);color:#fff;padding:18px 0;margin-top:30px;font-size:.88rem;text-align:center}

@@ -6,6 +6,9 @@ const DRAFT_KEY = "cmkamal-upgov-draft";
 const APPS_KEY = "cmkamal-upgov-applications";
 const SESSION_KEY = "cmkamal-upgov-session";
 
+const OFFICER_ID = "admin";
+const OFFICER_PASS = "upgov123";
+
 const form = document.getElementById("applyForm");
 const notice = document.getElementById("notice");
 
@@ -28,6 +31,16 @@ document.getElementById("fontPlus").addEventListener("click", () => { fs = Math.
 document.getElementById("fontMinus").addEventListener("click", () => { fs = Math.max(13, fs - 1); applyFs(); });
 document.getElementById("fontReset").addEventListener("click", () => { fs = 16; applyFs(); });
 
+/* ---------- Session & Role ---------- */
+function getSession() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }
+  catch (e) { return null; }
+}
+function isAdminSession() {
+  const s = getSession();
+  return !!(s && s.role === "admin");
+}
+
 /* ---------- Page switching ---------- */
 const PAGES = ["home", "apply", "status", "downloads", "admin", "login"];
 const ADMIN_HASH = "aman-admin";
@@ -42,6 +55,10 @@ function pageForHash(hash) {
 
 function gotoPage(page) {
   if (!PAGES.includes(page)) page = "home";
+  if (page === "apply" && isAdminSession()) {
+    page = "admin";
+    showNotice("अधिकारी (Admin) लॉगिन में आवेदन फॉर्म उपलब्ध नहीं है। आप केवल आवेदनों की जाँच व भुगतान कर सकते हैं।");
+  }
   currentPage = page;
   PAGES.forEach((p) => {
     const el = document.getElementById("page-" + p);
@@ -50,7 +67,7 @@ function gotoPage(page) {
   document.querySelectorAll("[data-nav]").forEach((a) => {
     a.classList.toggle("active", a.dataset.nav === page);
   });
-  hideNotice();
+  if (page !== "apply" || !isAdminSession()) hideNotice();
   if (page === "admin") renderAdmin();
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (location.hash !== hashForPage(page)) history.replaceState(null, "", hashForPage(page));
@@ -63,7 +80,6 @@ document.querySelectorAll("[data-goto]").forEach((b) => {
   b.addEventListener("click", () => gotoPage(b.dataset.goto));
 });
 
-/* Home quick buttons for Self vs Assisted */
 document.getElementById("homeSelfApplyBtn").addEventListener("click", () => {
   document.querySelector('input[name="applyMode"][value="self"]').checked = true;
   syncApplyMode();
@@ -399,267 +415,4 @@ function loadApps() {
   try { return JSON.parse(localStorage.getItem(APPS_KEY) || "[]"); } catch (e) { return []; }
 }
 function saveApps(apps) {
-  try { localStorage.setItem(APPS_KEY, JSON.stringify(apps)); } catch (e) {}
-}
-function makeRef() {
-  const part = Date.now().toString(36).slice(-4).toUpperCase();
-  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return "UP-CMK-" + part + rand;
-}
-
-const STATUSES = ["जमा किया गया", "जाँच प्रक्रिया में", "स्वीकृत / DBT प्रक्रियाधीन"];
-function normStatus(s) { return STATUSES.includes(s) ? s : "जमा किया गया"; }
-function fmtDate(iso) { return new Date(iso).toLocaleString("hi-IN"); }
-
-function receiptHTML(app) {
-  const d = app.data || {};
-  const rows = [
-    ["पंजीकरण संख्या / Application No.", app.ref],
-    ["जमा तिथि व समय / Date & Time", fmtDate(app.submittedAt)],
-    ["आवेदक का नाम / Applicant Name", d.fullName || "—"],
-    ["मोबाइल नंबर / Mobile No.", d.mobile || "—"],
-    ["यू.पी. फैमिली आईडी / Family ID", d.familyId || "—"],
-    ["प्रस्तावित व्यवसाय / Business", d.business || "—"],
-    ["जनपद / District", d.district || "—"],
-    ["आवेदन की स्थिति / Status", normStatus(app.status)],
-  ];
-  return "<div class=\"receipt\">" +
-    "<h3>उत्तर प्रदेश सरकार — महिला कल्याण विभाग</h3>" +
-    "<p class=\"receipt-sub\">मुख्यमंत्री कर्मशील आत्मनिर्भर महिला लाभ योजना (CM-KAMAL) — आधिकारिक पावती</p>" +
-    "<p class=\"receipt-label\">उत्तर प्रदेश शासन द्वारा अधिकृत ऑनलाइन पावती</p>" +
-    "<table>" + rows.map(([k, v]) => "<tr><th>" + esc(k) + "</th><td>" + esc(v) + "</td></tr>").join("") + "</table>" +
-    "<p class=\"hint\">यह कंप्यूटर जनित आधिकारिक पावती है। भविष्य में स्थिति जाँच एवं DBT विवरण हेतु इसे सुरक्षित रखें।</p></div>";
-}
-
-let lastApplication = null;
-
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const { ok, firstBad } = validateAll();
-  if (!ok) {
-    showStep(firstBad || 1);
-    showNotice("कुछ जानकारी अधूरी या गलत है — कृपया लाल रंग में दिख रहे खानों को ठीक करें।");
-    return;
-  }
-  const data = collect();
-  delete data._step;
-  const app = { ref: makeRef(), submittedAt: new Date().toISOString(), status: "जमा किया गया", data };
-  const apps = loadApps();
-  apps.push(app);
-  saveApps(apps);
-  lastApplication = app;
-  localStorage.removeItem(DRAFT_KEY);
-
-  document.getElementById("successText").textContent =
-    "धन्यवाद, " + data.fullName + "। आपका CM-KAMAL योजना आवेदन उत्तर प्रदेश शासन के पोर्टल पर सफलतापूर्वक दर्ज हो गया है।";
-  document.getElementById("successRef").textContent = "पंजीकरण संख्या: " + app.ref;
-  document.getElementById("receiptBox").innerHTML = receiptHTML(app);
-  form.hidden = true;
-  document.querySelector(".progress-wrap").hidden = true;
-  document.querySelector(".mode-card").hidden = true;
-  hideNotice();
-  const success = document.getElementById("success");
-  success.hidden = false;
-  success.scrollIntoView({ behavior: "smooth", block: "center" });
-});
-
-document.getElementById("againBtn").addEventListener("click", () => {
-  document.getElementById("success").hidden = true;
-  document.getElementById("resetBtn").click();
-  form.hidden = false;
-  document.querySelector(".progress-wrap").hidden = false;
-  document.querySelector(".mode-card").hidden = false;
-});
-
-document.getElementById("statusGoBtn").addEventListener("click", () => {
-  gotoPage("status");
-  if (lastApplication) {
-    const sf = document.getElementById("statusForm");
-    sf.elements.refNo.value = lastApplication.ref;
-    sf.elements.statusMobile.value = lastApplication.data.mobile || "";
-  }
-});
-
-/* ---------- Print / Download ---------- */
-function summaryText(app) {
-  const lines = [
-    "उत्तर प्रदेश सरकार — महिला कल्याण विभाग",
-    "मुख्यमंत्री कर्मशील आत्मनिर्भर महिला लाभ योजना (CM-KAMAL)",
-    "================================================",
-    "पंजीकरण संख्या: " + app.ref,
-    "जमा तिथि व समय: " + fmtDate(app.submittedAt),
-    "आवेदन स्थिति: " + normStatus(app.status),
-    "",
-  ];
-  summaryRows(app.data).forEach(([k, v]) => lines.push(k + ": " + (v || "—")));
-  lines.push("", "टोल-फ्री हेल्पलाइन: 1800-180-XXXX | ईमेल: helpdesk-cmkamal@up.gov.in");
-  return lines.join("\n");
-}
-function printReceipt(app) {
-  const pa = document.getElementById("printArea");
-  pa.innerHTML = receiptHTML(app) + "<table class=\"review-table\">" +
-    summaryRows(app.data).map(([k, v]) => "<tr><th>" + esc(k) + "</th><td>" + esc(v || "—") + "</td></tr>").join("") +
-    "</table>";
-  pa.hidden = false;
-  window.print();
-  pa.hidden = true;
-}
-function downloadReceipt(app) {
-  const blob = new Blob([summaryText(app)], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "UP-CMKAMAL-Receipt-" + app.ref + ".txt";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-document.getElementById("printBtn").addEventListener("click", () => { if (lastApplication) printReceipt(lastApplication); });
-document.getElementById("downloadBtn").addEventListener("click", () => { if (lastApplication) downloadReceipt(lastApplication); });
-
-/* ---------- Status Page ---------- */
-const statusForm = document.getElementById("statusForm");
-statusForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const ref = String(statusForm.elements.refNo.value || "").trim().toUpperCase();
-  const mobile = String(statusForm.elements.statusMobile.value || "").trim();
-  let ok = true;
-  if (!setErrIn(statusForm, "refNo", ref ? "" : "पंजीकरण संख्या दर्ज करें।")) ok = false;
-  if (!setErrIn(statusForm, "statusMobile", /^[6-9]\d{9}$/.test(mobile) ? "" : "10 अंकों का सही मोबाइल नंबर दर्ज करें।")) ok = false;
-  const box = document.getElementById("statusResult");
-  if (!ok) { box.hidden = true; return; }
-
-  const app = loadApps().find((a) => a.ref.toUpperCase() === ref && String(a.data.mobile || "") === mobile);
-  box.hidden = false;
-  if (!app) {
-    box.innerHTML = "<div class=\"status-card not-found\"><h3>❌ आवेदन प्राप्त नहीं हुआ</h3><p>कृपया अपनी पंजीकरण संख्या एवं मोबाइल नंबर की जाँच करके पुनः प्रयास करें।</p></div>";
-    return;
-  }
-  const st = normStatus(app.status);
-  const stage = STATUSES.indexOf(st);
-  box.innerHTML = "<div class=\"status-card\"><h3>आवेदन की स्थिति — " + esc(app.ref) + "</h3>" +
-    "<ol class=\"timeline\">" +
-    "<li class=\"done\"><strong>आवेदन सफलतापूर्वक जमा</strong><br><span>" + esc(fmtDate(app.submittedAt)) + "</span></li>" +
-    "<li class=\"" + (stage === 1 ? "current" : stage > 1 ? "done" : "") + "\"><strong>जिला स्तरीय समिति द्वारा सत्यापन</strong><br><span>दस्तावेज़ एवं पात्रता की जाँच की जा रही है।</span></li>" +
-    "<li class=\"" + (stage === 2 ? "current" : "") + "\"><strong>अंतिम निर्णय एवं DBT</strong><br><span>वर्तमान स्थिति: " + esc(st) + "</span></li>" +
-    "</ol>" + receiptHTML(app) + "</div>";
-  box.scrollIntoView({ behavior: "smooth", block: "center" });
-});
-
-/* ---------- Admin Panel ---------- */
-let adminSelectedRef = "";
-function renderAdmin() {
-  const list = document.getElementById("adminList");
-  const detail = document.getElementById("adminDetail");
-  if (!list) return;
-  const apps = loadApps().slice().reverse();
-  if (!apps.length) {
-    list.innerHTML = "<p class=\"hint\">पोर्टल पर अभी कोई आवेदन प्राप्त नहीं हुआ है।</p>";
-    detail.hidden = true; return;
-  }
-  list.innerHTML = "<table class=\"admin-table\"><thead><tr><th>पंजीकरण संख्या</th><th>नाम</th><th>मोबाइल</th><th>तिथि</th><th>स्थिति</th><th>कार्रवाई</th></tr></thead><tbody>" +
-    apps.map((a) => "<tr><td><strong>" + esc(a.ref) + "</strong></td><td>" + esc(a.data.fullName || "—") +
-      "</td><td>" + esc(a.data.mobile || "—") + "</td><td>" + esc(fmtDate(a.submittedAt)) +
-      "</td><td><span class=\"status-pill\">" + esc(normStatus(a.status)) + "</span></td>" +
-      "<td><button type=\"button\" class=\"btn secondary btn-sm\" data-admin-view=\"" + esc(a.ref) + "\">देखें</button> " +
-      "<button type=\"button\" class=\"btn ghost btn-sm\" data-admin-delete=\"" + esc(a.ref) + "\">हटाएँ</button></td></tr>").join("") + "</tbody></table>";
-  const selected = apps.find((a) => a.ref === adminSelectedRef);
-  if (selected) renderAdminDetail(selected); else detail.hidden = true;
-}
-function renderAdminDetail(app) {
-  adminSelectedRef = app.ref;
-  const detail = document.getElementById("adminDetail");
-  detail.hidden = false;
-  detail.innerHTML = "<div class=\"admin-detail\"><h3>आवेदन विवरण — " + esc(app.ref) + "</h3>" +
-    "<table class=\"review-table\">" + summaryRows(app.data).map(([k, v]) => "<tr><th>" + esc(k) + "</th><td>" + esc(v || "—") + "</td></tr>").join("") +
-    "</table>" + receiptHTML(app) +
-    "<div class=\"grid\" style=\"margin-top:14px;\"><label>विभागीय स्थिति अपडेट करें<select id=\"adminStatusSelect\">" +
-    STATUSES.map((s) => "<option" + (s === normStatus(app.status) ? " selected" : "") + ">" + esc(s) + "</option>").join("") +
-    "</select></label></div><div class=\"actions left\">" +
-    "<button type=\"button\" class=\"btn primary\" id=\"adminSaveStatus\">स्थिति अपडेट करें</button>" +
-    "<button type=\"button\" class=\"btn secondary\" id=\"adminPrint\">🖨️ प्रिंट</button>" +
-    "<button type=\"button\" class=\"btn secondary\" id=\"adminDownload\">⬇️ डाउनलोड</button>" +
-    "<button type=\"button\" class=\"btn ghost\" id=\"adminDelete\">हटाएँ</button></div></div>";
-  document.getElementById("adminSaveStatus").addEventListener("click", () => {
-    const apps = loadApps();
-    const target = apps.find((a) => a.ref === app.ref);
-    if (!target) return;
-    target.status = document.getElementById("adminStatusSelect").value;
-    saveApps(apps); renderAdmin(); showNotice("स्थिति अपडेट हो गई: " + target.status);
-  });
-  document.getElementById("adminPrint").addEventListener("click", () => printReceipt(app));
-  document.getElementById("adminDownload").addEventListener("click", () => downloadReceipt(app));
-  document.getElementById("adminDelete").addEventListener("click", () => deleteAdminApp(app.ref));
-}
-function deleteAdminApp(ref) {
-  if (!confirm("क्या आप वाकई इस आवेदन को हटाना चाहते हैं?")) return;
-  saveApps(loadApps().filter((a) => a.ref !== ref));
-  if (adminSelectedRef === ref) adminSelectedRef = "";
-  renderAdmin(); showNotice("आवेदन हटा दिया गया है।");
-}
-document.getElementById("adminList").addEventListener("click", (e) => {
-  const view = e.target.closest("[data-admin-view]");
-  const del = e.target.closest("[data-admin-delete]");
-  if (view) { const app = loadApps().find((a) => a.ref === view.dataset.adminView); if (app) renderAdminDetail(app); }
-  if (del) deleteAdminApp(del.dataset.adminDelete);
-});
-
-/* ---------- Login ---------- */
-const loginForm = document.getElementById("loginForm");
-let activeOtp = "";
-function getSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; } }
-function renderSession() {
-  const s = getSession();
-  const info = document.getElementById("sessionInfo");
-  const navLogin = document.getElementById("navLogin");
-  document.getElementById("loginBox").hidden = !!s;
-  document.getElementById("loggedInBox").hidden = !s;
-  if (s) {
-    info.hidden = false; info.textContent = "👤 " + s.mobile; navLogin.textContent = "मेरा खाता";
-    document.getElementById("loggedInText").textContent = "आप मोबाइल नंबर " + s.mobile + " से लॉगिन हैं।";
-    const sf = document.getElementById("statusForm");
-    if (!sf.elements.statusMobile.value) sf.elements.statusMobile.value = s.mobile;
-    if (!form.elements.mobile.value) form.elements.mobile.value = s.mobile;
-  } else {
-    info.hidden = true; info.textContent = ""; navLogin.textContent = "अधिकारी/आवेदक लॉगिन";
-  }
-}
-document.getElementById("sendOtpBtn").addEventListener("click", () => {
-  const mobile = String(loginForm.elements.loginMobile.value || "").trim();
-  if (!setErrIn(loginForm, "loginMobile", /^[6-9]\d{9}$/.test(mobile) ? "" : "10 अंकों का सही मोबाइल नंबर दर्ज करें।")) return;
-  activeOtp = String(Math.floor(100000 + Math.random() * 900000));
-  document.getElementById("otpArea").hidden = false;
-  document.getElementById("loginBtn").hidden = false;
-  document.getElementById("otpShow").textContent = "सत्यापन कोड (OTP): " + activeOtp;
-});
-loginForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const mobile = String(loginForm.elements.loginMobile.value || "").trim();
-  const otp = String(loginForm.elements.loginOtp.value || "").trim();
-  if (!activeOtp) { showNotice("पहले OTP प्राप्त करें।"); return; }
-  if (!setErrIn(loginForm, "loginOtp", otp === activeOtp ? "" : "अमान्य OTP।")) return;
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ mobile, at: Date.now() })); } catch (err) {}
-  activeOtp = "";
-  document.getElementById("otpArea").hidden = true; document.getElementById("loginBtn").hidden = true;
-  renderSession(); showNotice("लॉगिन सफल रहा।");
-});
-document.getElementById("logoutBtn").addEventListener("click", () => {
-  localStorage.removeItem(SESSION_KEY); renderSession(); showNotice("लॉगआउट हो गया।");
-});
-
-/* ---------- Init ---------- */
-(function init() {
-  let startStep = 1;
-  try {
-    const saved = localStorage.getItem(DRAFT_KEY);
-    if (saved) {
-      const data = JSON.parse(saved);
-      restore(data);
-      if (data._step) startStep = Math.min(TOTAL_STEPS, Math.max(1, data._step));
-      if (Object.keys(data).some((k) => k !== "_step" && k !== "decl" && k !== "applyMode" && String(data[k] || "").trim() !== "")) {
-        document.getElementById("draftHint").hidden = false;
-      }
-    }
-  } catch (e) {}
-  syncApplyMode(); syncMarital(); syncEpic(); renderSession(); showStep(startStep); gotoPage(pageForHash(location.hash));
-})();
+  try { localStorage.setItem(APP

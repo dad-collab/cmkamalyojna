@@ -51,9 +51,10 @@
 <nav class="navbar">
   <div class="wrap nav-inner">
     <a href="#" data-nav="home">मुख्य पृष्ठ</a>
-    <a href="#" data-nav="apply">नया आवेदन करें</a>
+    <a href="#" data-nav="apply" id="navApply">नया आवेदन करें</a>
     <a href="#" data-nav="status">आवेदन की स्थिति</a>
     <a href="#" data-nav="downloads">प्रपत्र व हेल्पलाइन</a>
+    <a href="#" data-nav="admin" id="navAdmin" hidden>अधिकारी डैशबोर्ड</a>
     <a href="#" data-nav="login" id="navLogin">अधिकारी/आवेदक लॉगिन</a>
   </div>
 </nav>
@@ -441,8 +442,14 @@
     <div class="card narrow">
       <h2>अधिकारी / आवेदक लॉगिन <span class="en">/ Portal Login</span></h2>
       <div id="loginBox">
-        <p class="hint">अपना पंजीकृत मोबाइल नंबर दर्ज करें और सत्यापन कोड (OTP) के माध्यम से लॉगिन करें।</p>
+        <div class="login-tabs">
+          <button type="button" class="btn secondary btn-sm" id="tabApplicantLogin">आवेदक लॉगिन (OTP)</button>
+          <button type="button" class="btn ghost btn-sm" id="tabAdminLogin">अधिकारी लॉगिन (Admin)</button>
+        </div>
+
+        <!-- आवेदक लॉगिन -->
         <form id="loginForm" novalidate>
+          <p class="hint">आवेदक अपना पंजीकृत मोबाइल नंबर दर्ज कर OTP से लॉगिन करें।</p>
           <label>मोबाइल नंबर (10 अंक) *
             <input type="tel" name="loginMobile" maxlength="10" inputmode="numeric" placeholder="10 अंकों का मोबाइल नंबर">
             <small class="err" data-err="loginMobile"></small>
@@ -459,14 +466,27 @@
             <button type="submit" class="btn primary" id="loginBtn" hidden>लॉगिन करें</button>
           </div>
         </form>
+
+        <!-- अधिकारी (Admin) लॉगिन -->
+        <form id="adminLoginForm" hidden novalidate>
+          <p class="hint">विभागीय अधिकारी अपनी Officer ID व पासवर्ड से लॉगिन करें। (Default ID: <strong>admin</strong> | Password: <strong>upgov123</strong>)</p>
+          <label>अधिकारी आईडी (Officer ID) *
+            <input type="text" name="officerId" placeholder="जैसे: admin">
+            <small class="err" data-err="officerId"></small>
+          </label>
+          <label style="margin-top:10px;">पासवर्ड (Password) *
+            <input type="password" name="officerPass" placeholder="पासवर्ड दर्ज करें">
+            <small class="err" data-err="officerPass"></small>
+          </label>
+          <div class="actions left">
+            <button type="submit" class="btn primary">अधिकारी लॉगिन करें</button>
+          </div>
+        </form>
       </div>
+
       <div id="loggedInBox" hidden>
         <p id="loggedInText"></p>
-        <div class="actions left">
-          <button type="button" class="btn primary" data-goto="apply">नया आवेदन भरें</button>
-          <button type="button" class="btn secondary" data-goto="status">मेरी स्थिति देखें</button>
-          <button type="button" class="btn ghost" id="logoutBtn">लॉगआउट</button>
-        </div>
+        <div class="actions left" id="loggedInActions"></div>
       </div>
     </div>
   </section>
@@ -474,8 +494,9 @@
   <!-- ===== ADMIN PORTAL ===== -->
   <section id="page-admin" class="page" hidden>
     <div class="card">
-      <h2>विभाग एडमिन पोर्टल <span class="en">/ Department Admin Panel</span></h2>
-      <p class="local-only-note">आवेदनों के सत्यापन एवं स्थिति अद्यतन हेतु विभागीय पैनल।</p>
+      <h2>विभाग अधिकारी डैशबोर्ड <span class="en">/ Officer Admin Panel</span></h2>
+      <p class="local-only-note">आवेदनों की जाँच, स्वीकृति/अस्वीकृति (Accept/Reject) एवं DBT राशि अंतरण पैनल।</p>
+      <div id="adminStats" class="admin-stats"></div>
       <div id="adminList"></div>
       <div id="adminDetail" hidden></div>
     </div>

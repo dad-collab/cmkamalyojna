@@ -154,7 +154,6 @@ input.invalid,select.invalid{border-color:var(--err)}
   .admin-table{display:block;overflow-x:auto}
 }
 @media print{
-  body *{visibility:hidden}
-  #printArea,#printArea *{visibility:visible}
-  #printArea{position:absolute;left:0;top:0;width:100%;display:block !important}
+  body > *:not(#printArea){display:none !important}
+  #printArea{display:block !important;position:static;width:100%;padding:10px}
 }

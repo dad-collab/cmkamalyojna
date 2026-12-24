@@ -6,7 +6,7 @@ const DRAFT_KEY = "cmkamal-upgov-draft";
 const APPS_KEY = "cmkamal-upgov-applications";
 const SESSION_KEY = "cmkamal-upgov-session";
 
-const OFFICER_ID = "admin";
+const OFFICER_ID = "aman@951039";
 const OFFICER_PASS = "upgov123";
 
 const form = document.getElementById("applyForm");
@@ -838,8 +838,8 @@ adminLoginForm.addEventListener("submit", function (e) {
   const id = String(adminLoginForm.elements.officerId.value || "").trim();
   const pass = String(adminLoginForm.elements.officerPass.value || "").trim();
   let ok = true;
-  if (!setErrIn(adminLoginForm, "officerId", id === OFFICER_ID ? "" : "सही Officer ID दर्ज करें (aman@951039)।")) ok = false;
-  if (!setErrIn(adminLoginForm, "officerPass", pass === OFFICER_PASS ? "" : "सही पासवर्ड दर्ज करें (upgov123)।")) ok = false;
+  if (!setErrIn(adminLoginForm, "officerId", id === OFFICER_ID ? "" : "सही Officer ID दर्ज करें।")) ok = false;
+  if (!setErrIn(adminLoginForm, "officerPass", pass === OFFICER_PASS ? "" : "सही पासवर्ड दर्ज करें।")) ok = false;
   if (!ok) return;
   try { localStorage.setItem(SESSION_KEY, JSON.stringify({ role: "admin", officerId: id, at: Date.now() })); } catch (err) {}
   adminLoginForm.reset();

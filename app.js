@@ -532,24 +532,6 @@ document.getElementById("statusGoBtn").addEventListener("click", function () {
 });
 
 /* ---------- Print / Download ---------- */
-function summaryText(app) {
-  const lines = [
-    "उत्तर प्रदेश सरकार — महिला कल्याण विभाग",
-    "मुख्यमंत्री कर्मशील आत्मनिर्भर महिला लाभ योजना (CM-KAMAL)",
-    "================================================",
-    "पंजीकरण संख्या: " + app.ref,
-    "जमा तिथि व समय: " + fmtDate(app.submittedAt),
-    "आवेदन स्थिति: " + normStatus(app.status)
-  ];
-  if (app.paidAmount) {
-    lines.push("DBT अंतरित राशि: ₹" + app.paidAmount + " (UTR: " + (app.utrNo || "—") + ")");
-  }
-  if (app.adminRemark) lines.push("अधिकारी टिप्पणी: " + app.adminRemark);
-  lines.push("");
-  summaryRows(app.data).forEach(function (pair) { lines.push(pair[0] + ": " + (pair[1] || "—")); });
-  lines.push("", "टोल-फ्री हेल्पलाइन: 1800-180-XXXX | ईमेल: helpdesk-cmkamal@up.gov.in");
-  return lines.join("\n");
-}
 function printReceipt(app) {
   const pa = document.getElementById("printArea");
   const rowsHtml = summaryRows(app.data).map(function (pair) {
@@ -557,22 +539,48 @@ function printReceipt(app) {
   }).join("");
   pa.innerHTML = receiptHTML(app) + '<table class="review-table">' + rowsHtml + "</table>";
   pa.hidden = false;
-  window.print();
-  pa.hidden = true;
+
+  function cleanup() {
+    pa.hidden = true;
+    window.removeEventListener("afterprint", cleanup);
+  }
+  window.addEventListener("afterprint", cleanup);
+  setTimeout(cleanup, 60000);
+
+  if (typeof window.print === "function") {
+    setTimeout(function () { window.print(); }, 150);
+  } else {
+    showNotice("इस ब्राउज़र में प्रिंट उपलब्ध नहीं है — कृपया 'पावती डाउनलोड करें' बटन दबाएँ।");
+  }
 }
+
 function downloadReceipt(app) {
-  const blob = new Blob([summaryText(app)], { type: "text/plain;charset=utf-8" });
+  const rowsHtml = summaryRows(app.data).map(function (pair) {
+    return "<tr><th>" + esc(pair[0]) + "</th><td>" + esc(pair[1] || "—") + "</td></tr>";
+  }).join("");
+  const htmlDoc = '<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1.0">' +
+    "<title>UP-CMKAMAL Receipt - " + esc(app.ref) + "</title>" +
+    "<style>body{font-family:Arial,sans-serif;padding:16px;max-width:800px;margin:auto;color:#1c2430}" +
+    "h3{color:#0b2a5b;text-align:center;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}" +
+    "th,td{border:1px solid #ccc;padding:8px 10px;text-align:left;font-size:14px}" +
+    "th{background:#fdf6e3;color:#0b2a5b;width:40%}.receipt{border:1px dashed #0b2a5b;padding:16px;border-radius:8px}" +
+    ".receipt-sub,.receipt-label{text-align:center;font-size:13px;margin:4px 0}" +
+    "@media print{.no-print{display:none}}</style></head><body>" +
+    receiptHTML(app) + '<table class="review-table">' + rowsHtml + "</table>" +
+    '<p class="no-print" style="text-align:center;margin-top:16px;">' +
+    '<button onclick="window.print()" style="padding:10px 20px;background:#0b2a5b;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">🖨️ प्रिंट / PDF सेव करें</button></p>' +
+    "</body></html>";
+
+  const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "UP-CMKAMAL-Receipt-" + app.ref + ".txt";
+  a.download = "UP-CMKAMAL-Receipt-" + app.ref + ".html";
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
 }
-document.getElementById("printBtn").addEventListener("click", function () { if (lastApplication) printReceipt(lastApplication); });
-document.getElementById("downloadBtn").addEventListener("click", function () { if (lastApplication) downloadReceipt(lastApplication); });
-
 /* ---------- Status Page ---------- */
 const statusForm = document.getElementById("statusForm");
 statusForm.addEventListener("submit", function (e) {
